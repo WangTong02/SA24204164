@@ -1,0 +1,17 @@
+Package: SA24204164
+Type: Package
+Title: Example functions for 'Statistical Computing' course
+Version: 0.0.1
+Date: 2025-12-16
+Author: Tong Wang
+Maintainer: Tong Wang <3531914922@qq.com>
+Description: Several R and Rcpp function are included in this package for illustration. 
+License: GPL (>= 2)
+Imports: Rcpp, microbenchmark
+Suggests: knitr, rmarkdown
+VignetteBuilder: knitr
+LinkingTo: Rcpp
+RoxygenNote: 7.3.3
+Encoding: UTF-8
+URL: http://github.com/WangTong02/SA24204164
+BugReports: http://github.com/WangTong02/SA24204164/issues

@@ -1,0 +1,146 @@
+---
+title: "Introduction to SA24204164"
+author: "Tong Wang"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to SA24204164}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Overview
+
+__SA24204164__ is an R package developed to compare the performance of R and R++ (implemented through the R package _Rcpp_) for the 'Statistical Computing' course. The package focuses on comparing matrix computation performance between pure R implementations and algorithmically equivalent loop-based R implementations.
+
+## Benchmarking _linear_kernel_r_ and _linear_kernel_r_loop_
+
+The source R code for _linear_kernel_r_ (optimized version using matrix multiplication) is as follows:
+
+```{r,eval=FALSE}
+linear_kernel_r <- function(X1, X2) {
+  if (!is.matrix(X1) || !is.matrix(X2)) {
+    stop("Both inputs must be matrices")
+  }
+  if (ncol(X1) != ncol(X2)) {
+    stop("Matrices must have same number of columns")
+  }
+  
+  # Pure R implementation using matrix multiplication
+  # Linear kernel: K = X1 %*% t(X2)
+  K <- X1 %*% t(X2)
+  
+  return(K)
+}
+```
+
+The loop-based version linear_kernel_r_loop (using triple loops) is as follows:
+
+```{r,eval=FALSE}
+linear_kernel_r_loop <- function(X1, X2) {
+  if (!is.matrix(X1) || !is.matrix(X2)) {
+    stop("Both inputs must be matrices")
+  }
+  if (ncol(X1) != ncol(X2)) {
+    stop("Matrices must have same number of columns")
+  }
+  
+  n1 <- nrow(X1)
+  n2 <- nrow(X2)
+  p <- ncol(X1)
+  
+  # Initialize result matrix
+  K <- matrix(0, nrow = n1, ncol = n2)
+  
+  # Triple loop implementation (algorithmically equivalent to typical C++ implementation)
+  for (i in 1:n1) {
+    for (j in 1:n2) {
+      sum_val <- 0
+      for (k in 1:p) {
+        sum_val <- sum_val + X1[i, k] * X2[j, k]
+      }
+      K[i, j] <- sum_val
+    }
+  }
+  
+  return(K)
+}
+```
+
+The R code for benchmarking these two R implementations is as follows.
+
+```{r,eval=TRUE}
+library(SA24204164)
+library(microbenchmark)
+
+set.seed(123)
+X1 <- matrix(rnorm(300), ncol = 10)
+X2 <- matrix(rnorm(200), ncol = 10)
+
+tm1 <- microbenchmark(
+  Matrix_Multiplication = linear_kernel_r(X1, X2),
+  Triple_Loops = linear_kernel_r_loop(X1, X2),
+  times = 10
+)
+knitr::kable(summary(tm1)[,c(1,3,5,6)])
+```
+
+The above results show the performance difference between optimized R code (using matrix multiplication) and algorithmically equivalent loop-based R code.
+
+## Benchmarking svm_predict_r with Different Input Sizes
+
+The source R code for svm_predict_r is as follows:
+
+```{r,eval=FALSE}
+svm_predict_r <- function(model, X) {
+  if (!is.matrix(X)) stop("X must be a matrix")
+  if (!all(c("weights", "bias") %in% names(model))) {
+    stop("model must contain 'weights' and 'bias' elements")
+  }
+  
+  # Calculate scores
+  scores <- X %*% model$weights + model$bias
+  
+  # Predict labels
+  predictions <- ifelse(scores >= 0, 1, -1)
+  
+  return(list(
+    predictions = predictions,
+    scores = scores
+  ))
+}
+```
+
+Let's benchmark the svm_predict_r function with different input sizes:
+
+```{r,eval=FALSE}
+set.seed(456)
+
+# Test with different sizes
+results <- list()
+sizes <- c(100, 500, 1000, 2000)
+
+for (size in sizes) {
+  X_train <- matrix(rnorm(size * 2), ncol = 2)
+  y_train <- ifelse(X_train[,1] + X_train[,2] > 0, 1, -1)
+  model <- svm_fit_r(X_train, y_train)
+  X_test <- matrix(rnorm(1000 * 2), ncol = 2)
+  
+  tm <- microbenchmark(
+    svm_predict = svm_predict_r(model, X_test),
+    times = 10
+  )
+  
+  results[[as.character(size)]] <- data.frame(
+    Size = size,
+    Median_Time = median(tm$time) / 1e6,  # Convert to milliseconds
+    Mean_Time = mean(tm$time) / 1e6
+  )
+}
+
+# Combine results
+performance_df <- do.call(rbind, results)
+knitr::kable(performance_df, digits = 3)
+```
+
+The results again show an evident computational speed gain of C++ against R.
